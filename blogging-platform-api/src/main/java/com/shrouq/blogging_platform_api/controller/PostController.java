@@ -1,69 +1,56 @@
 package com.shrouq.blogging_platform_api.controller;
 
-import com.shrouq.blogging_platform_api.dtos.PostDto;
+import com.shrouq.blogging_platform_api.dtos.RequestPostDto;
+import com.shrouq.blogging_platform_api.dtos.ResponsePostDto;
 import com.shrouq.blogging_platform_api.entity.Post;
-import com.shrouq.blogging_platform_api.repository.PostRepo;
+import com.shrouq.blogging_platform_api.service.PostService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/posts")
+@AllArgsConstructor
 public class PostController {
-    @Autowired
-    PostRepo postRepo;
+   private final PostService service;
     @PostMapping
-    public ResponseEntity<Post>createPost(@Valid @RequestBody PostDto p){
-        Post post=new Post();
-        post.setTitle(p.title());
-        post.setCategory(p.category());
-        post.setContent(p.content());
-        post.setTags(p.tags());
-        return ResponseEntity.status(HttpStatus.CREATED).body(postRepo.save(post));
+    public ResponseEntity<ResponsePostDto>createPost(@Valid @RequestBody RequestPostDto p){
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createPost(p));
     }
     @PutMapping("/{id}")
-    public ResponseEntity<Post>updatePost(@PathVariable Long id, @Valid @RequestBody PostDto post){
-
-Post existingPost=postRepo.findById(id).orElseThrow(()->
-      new ResponseStatusException(HttpStatus.NOT_FOUND,"Post not found")
-        );
-        existingPost.setTags(post.tags());
-        existingPost.setCategory(post.category());
-        existingPost.setTitle(post.title());
-        existingPost.setContent(post.content());
-return ResponseEntity.ok(postRepo.save(existingPost));
+    public ResponseEntity<ResponsePostDto>updatePost(@PathVariable Long id, @Valid @RequestBody RequestPostDto post){
+return ResponseEntity.ok(service.updatePost(id,post));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void>deletePost(@PathVariable("id")Long ID){
-        Post post=postRepo.findById(ID).orElseThrow(()->
-                new ResponseStatusException(HttpStatus.NOT_FOUND));
-        postRepo.delete(post);
+        service.deletePost(ID);
         return  ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Post>getPost(@PathVariable Long id){
-        Post post =postRepo.findById(id).orElseThrow(()->
-                new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return new ResponseEntity<>(post,HttpStatus.OK);
+    public ResponseEntity<ResponsePostDto>getPost(@PathVariable Long id){
+       Optional<ResponsePostDto>post =service.getPost(id);
+        if(post.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return new ResponseEntity<>(post.get(),HttpStatus.OK);
     }
 
 @GetMapping
-    public ResponseEntity<List<Post>>getAll(){
-    List<Post>list=postRepo.findAll();
-    return new ResponseEntity<>(list,HttpStatus.OK);
+    public ResponseEntity<List<ResponsePostDto>>getAll(){
+
+    return new ResponseEntity<>(service.getAll(),HttpStatus.OK);
 }
 
 
 @GetMapping(params = "term")
-    public ResponseEntity<List<Post>>searchPost(@RequestParam String term){
-        List<Post>result=postRepo.searchPosts(term);
-        return new ResponseEntity<>(result,HttpStatus.OK);
+    public ResponseEntity<List<ResponsePostDto>>searchPost(@RequestParam String term){
+        return new ResponseEntity<>(service.searchPost(term),HttpStatus.OK);
 }
+
 }

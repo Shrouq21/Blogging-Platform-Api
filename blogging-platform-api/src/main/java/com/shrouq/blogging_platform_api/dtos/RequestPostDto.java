@@ -5,6 +5,6 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
-public record PostDto(@NotBlank  String title,@NotBlank String content, @NotBlank String category,@NotNull List<String> tags) {
+public record RequestPostDto(@NotBlank  String title, @NotBlank String content, @NotBlank String category, @NotNull List<String> tags) {
 
 }
